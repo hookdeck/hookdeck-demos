@@ -130,4 +130,4 @@ To add a demo to a piece, add it to `demos` in the manifest and run `npm run syn
 
 ## Contributing
 
-Each demo has its own README with setup instructions. See the individual demo directories for details.
+Each demo has its own README with setup instructions. See the individual demo directories for details. Building or changing a demo? Read [AGENTS.md](AGENTS.md) first: it has the rules for demo shape, shared code, verification and UI.
