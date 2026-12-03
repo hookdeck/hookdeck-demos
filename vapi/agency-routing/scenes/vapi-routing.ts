@@ -47,8 +47,6 @@ export const facts = {
   retryCount: 4,
   /** The app's failure switch answers 503 (src/server.ts). */
   failStatus: 503,
-  /** What Event Gateway answers Vapi when verification fails (probe, 2026-11-12). */
-  rejectStatus: 401,
 } as const
 
 // One whole sentence per resting state: the opening state, then each step. Terms in backticks
@@ -77,8 +75,8 @@ export const captionsBy = {
   'vapi-bad-signature': [
     'A request claims to come from Vapi, but its signature was made with the wrong secret.',
     `Event Gateway receives the request and checks \`${facts.signatureHeader}\` against the source's secret.`,
-    'Verification fails. The request is recorded as `VERIFICATION_FAILED` and no event is created.',
-    `Event Gateway answers the sender with a ${facts.rejectStatus}, and the endpoint is never called.`,
+    'Verification fails, so the request is recorded as failed verification and no event is created.',
+    'Nothing is forwarded: the endpoint is never called.',
   ],
   'vapi-app-down': [
     `The Acme endpoint is down: it answers every delivery with a ${facts.failStatus}.`,
@@ -477,7 +475,6 @@ const scenarios: Record<ScenarioId, (b: SceneBuild, c: Ctx) => void> = {
     })
     b.step((at) => {
       c.caption.to(tl, 3, at)
-      c.status.agent_acme.set(at + 0.1, `got ${facts.rejectStatus}`, 'danger')
       return c.status.app_acme.set(at + 0.2, 'never called', 'neutral')
     })
   },

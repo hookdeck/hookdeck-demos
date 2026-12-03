@@ -59,8 +59,8 @@ export const captionsBy = {
   'livekit-bad-signature': [
     'A request claims to come from LiveKit, but its token was signed with the wrong key.',
     'Event Gateway accepts the request, then checks its token.',
-    `Verification of \`${facts.signatureHeader}\` fails. The request is recorded as \`VERIFICATION_FAILED\` and no event is created.`,
-    'The sender still gets a 200, and your app is never called.',
+    `Verification of \`${facts.signatureHeader}\` fails, so the request is recorded as failed verification and no event is created.`,
+    'Nothing is forwarded: your app is never called.',
   ],
   'livekit-app-down': [
     `The app is down: it answers every delivery with a ${facts.failStatus}.`,
@@ -401,7 +401,6 @@ const scenarios: Record<ScenarioId, (b: SceneBuild, c: Ctx) => void> = {
     })
     b.step((at) => {
       c.caption.to(tl, 3, at)
-      c.status.agent.set(at + 0.1, 'got 200', 'success')
       return c.status.app.set(at + 0.2, 'never called', 'neutral')
     })
   },
