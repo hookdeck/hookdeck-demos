@@ -68,7 +68,8 @@ async function prove(): Promise<boolean> {
 async function variants() {
   for (const t of targets) {
     const body = JSON.stringify({ message: { type: 'status-update', status: 'in-progress', call: { id: `probe-${Date.now()}`, assistantId: t.assistant } } });
-    const ts = String(Math.floor(Date.now() / 1000));
+    // Vapi sends x-timestamp in epoch milliseconds.
+    const ts = String(Date.now());
     console.log(`\n${t.name}`);
     await send('bare hex of body', t.url, body, { 'x-signature': hex(body) });
     await send('bad signature', t.url, body, { 'x-signature': hex(body + 'x') });

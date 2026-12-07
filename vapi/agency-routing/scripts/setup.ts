@@ -78,16 +78,14 @@ async function upsertByName(list_path: string, name_of: (x: any) => string, name
 }
 
 async function setupVapi(secret: string, urls: { [slug: string]: string }) {
-  // 1. HMAC custom credential. Hookdeck's VAPI source verifies an HMAC of the raw body, so the
-  //    payload format is `{body}` and the timestamp is left out of the signed content.
+  // 1. HMAC custom credential with Vapi's default signing: Vapi signs `{timestamp}.{body}` and
+  //    sends the timestamp in `x-timestamp`. Event Gateway verifies it at the VAPI source.
   const authentication_plan: any = {
     type: 'hmac',
     secretKey: secret,
     algorithm: 'sha256',
     signatureHeader: 'x-signature',
     signatureEncoding: 'hex',
-    includeTimestamp: false,
-    payloadFormat: '{body}',
   };
   if (SIGNATURE_PREFIX) authentication_plan.signaturePrefix = SIGNATURE_PREFIX;
   const credential_body = { provider: 'custom-credential', name: CREDENTIAL_NAME, authenticationPlan: authentication_plan };
