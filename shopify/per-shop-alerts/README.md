@@ -30,7 +30,7 @@ Shopify (only events that match the shop's filter)
 - A Shopify Partner account, an app, and a development store with the app installed
 - A [Hookdeck](https://dashboard.hookdeck.com) project
 
-**Protected customer data for order alerts.** The `Order` topic needs access to protected customer data. In the Partner Dashboard, open your app, then API access requests, then Protected customer data access, and request Level 1 with the reason "App functionality". Product alerts don't need it.
+**Protected customer data for order alerts.** The `Order` topic needs access to protected customer data. In the Dev Dashboard, open your app, then Settings, then Protected customer data (under Access requests), and set Level 1 with the reason "App functionality". Without it Shopify still delivers every order, but with `{"order":null}`, and the filter doesn't apply. Product alerts don't need it.
 
 ## Setup
 
@@ -41,7 +41,7 @@ Shopify (only events that match the shop's filter)
    cd per-shop-alerts && npm install
    ```
 
-2. Link the app. Copy `shopify.app.toml.example` to `shopify.app.toml` and set `client_id` to your app's client ID (`shopify.app.toml` is gitignored, so the ID stays out of git). Then `shopify app dev` fills in the URLs.
+2. Link the app. Copy `shopify.app.toml.example` to `shopify.app.toml` and set `client_id` to your app's client ID (`shopify.app.toml` is gitignored, so the ID stays out of git). If the app already exists, also set its `name` and `handle` to match. Add `dev_store_url = "<shop>.myshopify.com"` under `[build]` to skip the store prompt. Then `shopify app dev` fills in the URLs.
 
 3. Create `.env` from `.env.example` and fill in the values:
 
@@ -81,11 +81,13 @@ npm run listen    # hookdeck listen 3000 shopify-per-shop-alerts
 npm run dev       # shopify app dev: installs the app on your dev store
 ```
 
+`npm run dev` opens a tunnel for the app's admin page (Shopify's CLI uses Cloudflare by default). Alerts don't go through it: Shopify sends the events to the Event Gateway source, and `npm run listen` brings them to the handler. If the CLI asks interactively for a localhost certificate, start your own tunnel and pass it: `npm run dev -- --tunnel-url https://<tunnel-host>:3999`.
+
 The handler binds to `127.0.0.1`. Set `HOST` in the shell to change it, and `PORT` (default 3000) to move it; set the same `PORT` for `npm run listen`. Don't put `HOST` or `PORT` in `.env`: `shopify app dev` passes both on to the app server.
 
 1. **Turn on price alerts.** Open the app in the store admin, choose Alerts, enter a tag such as `price-watch` and press Turn on.
 2. **Price filter.** Change a variant's price on a product without the tag: nothing is delivered. Add the tag and change the price again: the handler prints a line such as `price_alerts hookdeck-dev.myshopify.com product "..." variant "..." price 19.99`.
-3. **Order alerts.** Turn on order alerts with an amount of `50`. Create a test order for $10, which Shopify filters out, then one for $75, which the handler prints.
+3. **Order alerts.** Turn on order alerts with an amount of `50`. Create a test order for $10, which Shopify filters out, then one for $75, which the handler prints as `order_alerts <shop> order #1016 total 75.0 USD`. The comparison is numeric: an order of $100 is delivered too. Cancel the test orders afterwards.
 4. **Turn off.** Press Turn off on the Alerts page. Deliveries for that alert stop.
 
 ### From the command line
@@ -101,7 +103,7 @@ npm run alerts -- <shop>.myshopify.com off price_alerts
 
 ### Duplicates
 
-Event Gateway drops a repeat of the same `Shopify-Webhook-Id` inside an hour. The handler also skips a repeated ID, which covers a replay from the dashboard after the rule's window or a restart of Event Gateway's side, and prints `SKIPPED`.
+Event Gateway drops a repeat of the same `Shopify-Webhook-Id` inside an hour: a second request with the same body and headers is recorded as verified, creates no event and is counted as ignored. A retry of an event, from the dashboard or `POST /events/<id>/retry`, is not a new request, so the rule doesn't apply. The handler also skips a repeated ID, which covers that retry and a restart of the Event Gateway side, and prints `SKIPPED  /alerts/price repeat of <id>`. The handler's list lives in memory, so a restart of the handler forgets it.
 
 ## Files
 
@@ -117,5 +119,6 @@ Event Gateway drops a repeat of the same `Shopify-Webhook-Id` inside an hour. Th
 
 ## Dev notes
 
-- The template's `app/uninstalled` handler deletes the shop's sessions. Subscriptions set through the Admin API are left to Shopify.
+- **Uninstalling removes the shop's subscriptions.** The template's `app/uninstalled` handler deletes the shop's sessions, and Shopify deletes every subscription the app set on that shop through the Admin API. After a reinstall `listEnabledAlerts` returns nothing and the Alerts page shows every alert off, so the merchant turns them on again.
+- **A dev store approves scopes for you.** `shopify app dev` reports the scopes as auto-granted, so adding `read_orders` and `write_orders` needs no approval click on a development store.
 - `scripts/hookdeck-*.ts` and `src/hookdeck-signature.ts` are copies of the pieces in `_shared/`; edit them there and run `npm run sync-shared` from the repo root.
