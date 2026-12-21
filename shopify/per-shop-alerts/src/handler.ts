@@ -39,11 +39,19 @@ const describe: Record<string, (data: NonNullable<Payload["data"]>) => string> =
   },
 };
 
+// Shopify caps an Events delivery well below this; anything larger is refused before it's verified.
+const MAX_BODY_BYTES = 1024 * 1024;
+
 function readBody(req: IncomingMessage): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
-    req.on("data", (chunk) => chunks.push(chunk));
-    req.on("end", () => resolve(Buffer.concat(chunks)));
+    let size = 0;
+    req.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      // Past the cap, keep reading so the client gets the 413, but stop buffering.
+      if (size <= MAX_BODY_BYTES) chunks.push(chunk);
+    });
+    req.on("end", () => (size > MAX_BODY_BYTES ? reject(new Error("body too large")) : resolve(Buffer.concat(chunks))));
     req.on("error", reject);
   });
 }
@@ -61,18 +69,16 @@ const server = createServer(async (req, res) => {
   const path = (req.url ?? "").split("?")[0];
   if (req.method !== "POST" || !describe[path]) return reply(res, 404, "not found");
 
-  const raw = await readBody(req);
+  let raw: Buffer;
+  try {
+    raw = await readBody(req);
+  } catch {
+    return reply(res, 413, "body too large or unreadable");
+  }
   if (!verifyHookdeckSignature(raw, header(req, "x-hookdeck-signature"), secret, header(req, "x-hookdeck-signature-2"))) {
     console.log(`REJECTED ${path}: bad x-hookdeck-signature`);
     return reply(res, 401, "invalid signature");
   }
-
-  const webhook_id = header(req, "shopify-webhook-id");
-  if (webhook_id && seen.has(webhook_id)) {
-    console.log(`SKIPPED  ${path} repeat of ${webhook_id}`);
-    return reply(res, 200, "duplicate");
-  }
-  if (webhook_id) seen.add(webhook_id);
 
   let payload: Payload;
   try {
@@ -80,9 +86,18 @@ const server = createServer(async (req, res) => {
   } catch {
     return reply(res, 400, "invalid JSON");
   }
+
+  const webhook_id = header(req, "shopify-webhook-id");
+  if (webhook_id && seen.has(webhook_id)) {
+    console.log(`SKIPPED  ${path} repeat of ${webhook_id}`);
+    return reply(res, 200, "duplicate");
+  }
+
   const handle = header(req, "shopify-handle") ?? payload.handle;
   const shop = header(req, "shopify-shop-domain");
   console.log(`${handle} ${shop} ${describe[path](payload.data ?? {})}`);
+  // Mark it seen only once it's handled, so a delivery that fails is still handled on Event Gateway's retry.
+  if (webhook_id) seen.add(webhook_id);
   reply(res, 200, "ok");
 });
 

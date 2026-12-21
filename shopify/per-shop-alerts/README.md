@@ -86,7 +86,7 @@ npm run dev       # shopify app dev: installs the app on your dev store
 The handler binds to `127.0.0.1`. Set `HOST` in the shell to change it, and `PORT` (default 3000) to move it; set the same `PORT` for `npm run listen`. Don't put `HOST` or `PORT` in `.env`: `shopify app dev` passes both on to the app server.
 
 1. **Turn on price alerts.** Open the app in the store admin, choose Alerts, enter a tag such as `price-watch` and press Turn on.
-2. **Price filter.** Change a variant's price on a product without the tag: nothing is delivered. Add the tag and change the price again: the handler prints a line such as `price_alerts hookdeck-dev.myshopify.com product "..." variant "..." price 19.99`.
+2. **Price filter.** Change a variant's price on a product without the tag: nothing is delivered. Add the tag and change the price again: the handler prints a line such as `price_alerts your-shop.myshopify.com product "..." variant "..." price 19.99`.
 3. **Order alerts.** Turn on order alerts with an amount of `50`. Create a test order for $10, which Shopify filters out, then one for $75, which the handler prints as `order_alerts <shop> order #1016 total 75.0 USD`. The comparison is numeric: an order of $100 is delivered too. Cancel the test orders afterwards.
 4. **Turn off.** Press Turn off on the Alerts page. Deliveries for that alert stop.
 

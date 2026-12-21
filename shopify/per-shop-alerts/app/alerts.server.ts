@@ -57,7 +57,11 @@ export const ALERTS: Record<AlertHandle, AlertFeature> = {
       }`,
     queryFilter: (tag) => {
       const value = tag.trim();
-      if (!value || /['"\\]/.test(value)) throw new Error("Enter a tag without quotes or backslashes.");
+      // The tag goes inside quotes in the filter, so quotes and backslashes are refused rather than escaped.
+      // Shopify limits a tag to 255 characters.
+      if (!value || value.length > 255 || /['"\\\n]/.test(value)) {
+        throw new Error("Enter a tag of up to 255 characters, without quotes or backslashes.");
+      }
       return `product.tags:'${value}'`;
     },
     settingFrom: (query_filter) => query_filter.match(/^product\.tags:'(.*)'$/)?.[1] ?? null,
