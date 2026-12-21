@@ -144,7 +144,10 @@ export async function enableAlert(admin: AdminClient, handle: AlertHandle, setti
   throwUserErrors(data.eventSubscriptionsSet.userErrors);
 }
 
-/** Turns the feature off for this shop. Deleting a handle that isn't set is not an error to the merchant. */
+/**
+ * Turns the feature off for this shop. A handle that isn't set comes back from Shopify as a `NOT_FOUND`
+ * user error; for the merchant the feature is off either way, so that one is not an error.
+ */
 export async function disableAlert(admin: AdminClient, handle: AlertHandle): Promise<void> {
   const data = await adminGraphql<{ eventSubscriptionDelete: { userErrors: UserError[] } }>(
     admin,
@@ -157,7 +160,7 @@ export async function disableAlert(admin: AdminClient, handle: AlertHandle): Pro
       }`,
     { handle },
   );
-  throwUserErrors(data.eventSubscriptionDelete.userErrors);
+  throwUserErrors(data.eventSubscriptionDelete.userErrors.filter((e) => e.code !== "NOT_FOUND"));
 }
 
 /**
