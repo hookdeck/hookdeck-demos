@@ -69,6 +69,12 @@
       "scenes": "scenes/kit",
       "topology-pane": "public/topology-pane",
       "theme": "public/theme.js"
+    },
+    "shopify/per-shop-alerts": {
+      "hookdeck-api": "scripts/hookdeck-api.ts",
+      "hookdeck-cli": "scripts/hookdeck-cli.ts",
+      "hookdeck-listen": "scripts/hookdeck-listen.ts",
+      "hookdeck-signature": "src/hookdeck-signature.ts"
     }
   }
 }

@@ -66,6 +66,7 @@ For example, `npx giget@latest gh:hookdeck/hookdeck-demos/deepgram/stt-tts my-de
 | Demo | Description |
 |------|-------------|
 | [webhooks-at-scale](shopify/webhooks-at-scale/) | Complete Shopify app demo: setup, backpressure handling, and retry workflows |
+| [per-shop-alerts](shopify/per-shop-alerts/) | A Shopify app where each merchant turns on price and order alerts: one Events subscription per shop, set through the Admin API, delivered through Event Gateway |
 
 ### Deepgram
 
