@@ -1,0 +1,33 @@
+# Copy to shopify.app.toml and fill in client_id (Partner Dashboard -> your app -> Client credentials).
+# shopify.app.toml is gitignored: `shopify app dev` fills in the URLs, and the real file carries your app's client_id.
+client_id = ""
+name = "per-shop-alerts"
+application_url = "https://example.com"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+# write_products: set the demo's test prices. read_orders: the Order topic. write_orders: cancel the test orders.
+scopes = "write_products,read_orders,write_orders"
+
+[auth]
+redirect_urls = ["https://example.com/api/auth"]
+
+[webhooks]
+api_version = "2026-10"
+
+  # Handled by: /app/routes/webhooks.app.uninstalled.tsx
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = ["app/uninstalled"]
+
+  # Handled by: /app/routes/webhooks.app.scopes_update.tsx
+  [[webhooks.subscriptions]]
+  topics = [ "app/scopes_update" ]
+  uri = "/webhooks/app/scopes_update"
+
+# There is no [events] section on purpose. The alert subscriptions are not in this file: the app sets
+# them on each shop through the Admin API (app/alerts.server.ts), so each shop has its own.
